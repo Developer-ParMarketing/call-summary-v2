@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import { downloadRecording, removeFile } from '../services/recording.service.js';
-import { getDurationSeconds, transcribeFile } from '../services/transcribe.service.js';
+import { decodeDurationSeconds, getDurationSeconds, transcribeFile } from '../services/transcribe.service.js';
 import { toHinglish } from '../services/hinglish.service.js';
 import { transliterateToHinglish } from '../services/transliterate.service.js';
 import { summarise } from '../services/summary.service.js';
@@ -10,6 +10,7 @@ import { sendSummaryToZoho } from '../services/zoho.service.js';
 // Steps for one call. Each finished step is saved, so a retry continues where it stopped.
 //   AI engine (default):  download -> AI listens -> Hinglish transcript + summary (one request) -> done
 //   Bhashini engine:      download -> Bhashini transcript -> Hinglish -> summary -> done
+
 // What the AI is told about the call (helps it name the right people and bank).
 // No phone numbers or emails are sent.
 function aiContext(call) {
@@ -21,6 +22,7 @@ function aiContext(call) {
         'Creditor bank (from dialer)': call.creditorsBankName,
     };
 }
+
 async function skip(call, reason, logText) {
     // Remark already in Zoho -> nothing left to do for this call: "Completed" instead of "Skipped"
     call.status = call.zohoStatus === 'updated' ? 'completed' : 'skipped';
@@ -28,6 +30,7 @@ async function skip(call, reason, logText) {
     await call.save();
     console.log(`[${call.callId}] ${call.status}: ${logText}`);
 }
+
 export async function processCall(call) {
     console.log(`[${call.callId}] processing`);
     let stage = 'download';
@@ -53,7 +56,14 @@ export async function processCall(call) {
             }
 
             stage = 'duration';
-            const seconds = await getDurationSeconds(filePath);
+            let seconds = await getDurationSeconds(filePath);
+            // The PBX writes a wrong (about half) length into its WAV headers, so always measure
+            // the real length by decoding the whole file (takes well under a second).
+            const decoded = await decodeDurationSeconds(filePath);
+            if (decoded && (seconds === null || decoded > seconds + 1)) {
+                console.log(`[${call.callId}] file header said ${seconds === null ? 'no length' : `${Math.round(seconds)}s`}, real length ${Math.round(decoded)}s`);
+                seconds = decoded;
+            }
             if (seconds === null) return await skip(call, 'empty_recording', 'recording has no audio length');
             call.audioSeconds = Math.round(seconds);
             if (seconds <= config.minCallSeconds) {
@@ -126,7 +136,6 @@ export async function processCall(call) {
 
         // 3) English summary (from the Hinglish text when available - easier to read for the model)
         stage = 'summary';
-        // Only the agent and campaign are shared with the AI - no customer name, phone or email
         call.summary = await summarise(call.transcriptHinglish || call.transcript, aiContext(call));
 
         call.status = 'done';

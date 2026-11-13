@@ -2,6 +2,7 @@ import fs from 'fs';
 import { spawn } from 'child_process';
 import { chatCompletion } from './openai.js';
 import { ROLES, SUMMARY_FORMAT } from './summary.service.js';
+import { ffmpegInput } from './transcribe.service.js';
 
 // The AI listens to the recording itself and returns, in ONE request:
 //   - a Hinglish transcript with "Executive:" / "Creditor:" (or "Client:") labels
@@ -25,11 +26,12 @@ other person is our client. Use "Other:" only if it is really unclear.
 
 If there is no real conversation (silence, ringing, voicemail), write only: NO CONVERSATION`;
 
-// Small mono MP3 for upload (lower bitrate for long calls keeps the request small)
+// Small mono MP3 for upload (lower bitrate for long calls keeps the request small).
+// ffmpegInput() makes ffmpeg read the WHOLE PBX recording, even when its header says it is shorter.
 function toSpeechMp3(input, output, seconds) {
     const bitrate = seconds > 1800 ? '16k' : '32k';
     return new Promise((resolve, reject) => {
-        const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', input, '-ac', '1', '-ar', '16000', '-b:a', bitrate, output]);
+        const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', ...ffmpegInput(input), '-ac', '1', '-ar', '16000', '-b:a', bitrate, output]);
         let errText = '';
         ff.stderr.on('data', (d) => (errText += d));
         ff.on('error', reject);

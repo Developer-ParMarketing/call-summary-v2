@@ -8,13 +8,27 @@ import { config } from '../config/index.js';
 
 const CONFIG_URL = 'https://meity-auth.ulcacontrib.org/ulca/apis/v0/model/getModelsPipeline';
 
+// ffmpeg input arguments for a recording. PBX WAV files sometimes have a wrong length in their
+// header (e.g. says 26s for a 2-minute call); "-ignore_length 1" makes ffmpeg read the whole file.
+export function ffmpegInput(filePath) {
+    let isWav = false;
+    try {
+        const fd = fs.openSync(filePath, 'r');
+        const head = Buffer.alloc(12);
+        fs.readSync(fd, head, 0, 12, 0);
+        fs.closeSync(fd);
+        isWav = head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WAVE';
+    } catch { /* unreadable -> plain input, ffmpeg reports the error */ }
+    return isWav ? ['-ignore_length', '1', '-i', filePath] : ['-i', filePath];
+}
+
 // Cut a piece of the audio and convert it to the format Bhashini wants:
 // WAV, 16000 Hz, mono
 export function toWavChunk(inputPath, outputPath, startSec, durationSec) {
     return new Promise((resolve, reject) => {
         const args = [
             '-y', '-ss', String(startSec), '-t', String(durationSec),
-            '-i', inputPath,
+            ...ffmpegInput(inputPath),
             '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le',
             outputPath,
         ];
@@ -28,7 +42,7 @@ export function toWavChunk(inputPath, outputPath, startSec, durationSec) {
     });
 }
 
-// How long is the recording? (seconds)
+// How long is the recording? (seconds) - from the file header, which can be wrong for PBX files
 export function getDurationSeconds(filePath) {
     return new Promise((resolve, reject) => {
         const p = spawn('ffprobe', [
@@ -45,6 +59,22 @@ export function getDurationSeconds(filePath) {
             // File opened fine but has no length (empty / header-only recording) -> null, caller skips it
             else if (code === 0) resolve(null);
             else reject(new Error(`ffprobe failed: ${errText.trim().slice(-200) || 'unreadable audio file'}`));
+        });
+    });
+}
+
+// Real length by decoding the whole file (slower, but correct even when the WAV header is wrong,
+// e.g. PBX files whose header says 26s for a 2-minute recording). Returns seconds, or null.
+export function decodeDurationSeconds(filePath) {
+    return new Promise((resolve) => {
+        const p = spawn('ffmpeg', ['-hide_banner', ...ffmpegInput(filePath), '-f', 'null', '-']);
+        let errText = '';
+        p.stderr.on('data', (d) => (errText += d));
+        p.on('error', () => resolve(null));
+        p.on('close', () => {
+            const times = [...errText.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)];
+            const last = times.at(-1);
+            resolve(last ? Number(last[1]) * 3600 + Number(last[2]) * 60 + Number(last[3]) : null);
         });
     });
 }
