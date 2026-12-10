@@ -13,6 +13,16 @@ export function isClientCall(department) {
     return Boolean(department) && config.clientCallDepartments.map(norm).includes(norm(department));
 }
 
+// Accuracy rules for every summary (phone audio is noisy, words get misheard)
+const ACCURACY_RULES = `Accuracy rules:
+- Write each amount WITH what it is for, e.g. "Rs 14,400 - planned EMI payment", "Rs 17,700 - basic EMI".
+- Leave out any number or date whose meaning is unclear or that sounds misheard (e.g. "500 to 228").
+  A shorter correct summary is better than a longer confusing one.
+- A 10-digit number is a PHONE number - put it under "Contacts" with whose number it is; never call it an ID.
+- Dates: write them as said ("salary on the 1st", "by month end", "Monday"); don't calculate calendar dates.
+- "Purpose" is the reason for the call in your own words - never copy the disposition (e.g. "Courtesy Call / SD").
+- Only write what was clearly said. Don't guess, don't add advice.`;
+
 // ===== Creditor calls =====
 export const ROLES = `Our company is a debt-settlement firm in India. Our EXECUTIVE calls on behalf of OUR CLIENT
 (a borrower who has signed up with us). The person on the other side is usually a CREDITOR:
@@ -35,12 +45,14 @@ Discussion: what we asked or explained (settlement, stop harassment, NOC, closur
 Creditor response: what they agreed, refused or asked for
 
 Do NOT add "Outcome" or "Next step" lines.
-Rules: write numbers, amounts (Rs), dates and names EXACTLY as said. Don't guess - leave a label out
-if it is unclear. No opinions about tone unless it matters (e.g. abusive / threatening).
-For a very short call, "Spoke with" and one other line are enough.`;
+No opinions about tone unless it matters (e.g. abusive / threatening).
+For a very short call, "Spoke with" and one other line are enough.
+
+${ACCURACY_RULES}`;
 
 export const TRANSCRIPT_LABELS = `Start each turn on a new line with "Executive:" (our side) and "Creditor:" for the
-bank / app / recovery side - or "Client:" if the other person is our client. Use "Other:" only if it is really unclear.`;
+bank / app / recovery side - or "Client:" if the other person is our client. Use "Other:" only if it is really unclear.
+Write a word or number you cannot hear clearly as [unclear] - never guess it.`;
 
 // ===== Client calls (customer care: CC_SD, CC_SML) =====
 export const CLIENT_ROLES = `Our company is a debt-settlement firm in India. This is a CUSTOMER-CARE call between
@@ -48,7 +60,7 @@ OUR EXECUTIVE and OUR CLIENT (a borrower who has signed up with us). There is NO
 never label anyone "Creditor", even when creditors, banks or recovery calls are talked about.
 How to tell them apart: our EXECUTIVE works for our company and talks about offer / settlement letters,
 updating our legal team, creditors, the client's file and payment plan. Our CLIENT is the borrower who
-talks about his/her own loans, payments, funds and the recovery calls he/she is getting.
+talks about his/her own loans, payments, salary, funds and the recovery calls he/she is getting.
 Use the executive's and the client's names from "Known from the dialer" (first names are enough), and
 use the names' gender (e.g. Ashifunisha = woman, Mr. Prasad = man) to tell the voices apart.
 Never call our executive an "agent" and never call the client a "customer".`;
@@ -57,23 +69,29 @@ export const CLIENT_SUMMARY_FORMAT = `Write a SHORT, factual summary in English:
 No overview, no introduction, no story - start directly with the first label below.
 
 ONE short line per label, in this order. LEAVE OUT any label the call did not cover:
-Client: client's name and any loan / account / reference number mentioned
+Client: client's name (and a loan / account number only if one was clearly said)
 Executive: our executive's name
-Purpose: why the call happened (welcome, courtesy / follow-up, client query, payment reminder, documents...)
+Purpose: why the call happened, in a few words (e.g. "follow-up on pending EMI payment")
 Client's query: what the client asked or complained about
 Information given: what our executive explained (program progress, settlement status, payment plan, documents...)
-Loan details: creditors / banks and loans mentioned, outstanding, EMI
-Amounts & dates: every amount and date said (payments, PTP, token, due dates)
-Client's commitment: what the client agreed to do and when (pay, share documents, call back...)
+Loan details: creditors / banks / apps mentioned, number of loans, outstanding, EMI
+Amounts & dates: one item per amount, with what it is for (e.g. "Rs 14,400 - amount client plans to pay; Rs 17,700 - basic EMI")
+Contacts: phone numbers / WhatsApp numbers given, and whose they are
+Client's commitment: what the client agreed to do and by when (pay, share documents, reply on WhatsApp...)
 
 Do NOT add "Outcome" or "Next step" lines.
-Rules: write numbers, amounts (Rs), dates and names EXACTLY as said. Don't guess - leave a label out
-if it is unclear. Mention tone only if it matters (e.g. client very upset, threatening to leave).
-For a very short call, "Client" and one other line are enough.`;
+Mention tone only if it matters (e.g. client very upset, threatening to leave).
+For a very short call, "Client" and one other line are enough.
+
+${ACCURACY_RULES}`;
 
 export const CLIENT_TRANSCRIPT_LABELS = `Start each turn on a new line with the speaker's first name and role, using the names
 from "Known from the dialer", e.g. "Ashifunisha (Executive):" and "Chinmaya (Client):".
-If a name is not known, use "Executive:" / "Client:".`;
+If a name is not known, use "Executive:" / "Client:".
+Decide who is speaking from WHAT is said, not from the order of turns: the client talks about his/her own
+salary, loans, payments and the recovery calls he/she gets; the executive talks about our legal / paralegal
+team, the payment plan, activating the file and call forwarding.
+Write a word or number you cannot hear clearly as [unclear] - never guess it.`;
 
 // Pick the right set for a call
 export function promptParts(department) {
