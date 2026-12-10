@@ -51,6 +51,7 @@ const callSchema = new mongoose.Schema(
         clientNumberZoho: String,   // client number as in Zoho
         creditorsBankName: String,
         creditorLandlineNumber: String,         // the one used for Zoho (SD or SML)
+        department: String,         // dialer "department" - decides which Zoho actions run
         zohoBrand: String,          // 'sd' | 'sml'
         zohoStatus: String,         // 'pending' | 'updated' | 'not_found' | 'failed'
         zohoRecordId: String,

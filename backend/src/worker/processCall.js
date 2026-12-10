@@ -14,11 +14,13 @@ import { sendSummaryToZoho } from '../services/zoho.service.js';
 // What the AI is told about the call (helps it name the right people and bank).
 // No phone numbers or emails are sent.
 function aiContext(call) {
+    const executive = String(call.agentName || '').replace(/[._]+/g, ' ').trim(); // "Ashifunisha.Shaikh" -> "Ashifunisha Shaikh"
     return {
-        'Our executive': call.agentName,
+        'Our executive': executive,
+        'Our client': call.clientNameZoho || call.customerName,
+        Department: call.department, // CC_SD / CC_SML = client call (see CLIENT_CALL_DEPARTMENTS)
         Campaign: call.campaign,
         Disposition: [call.firstDisposition, call.secondDisposition].filter(Boolean).join(' / '),
-        'Our client': call.clientNameZoho || call.customerName,
         'Creditor bank (from dialer)': call.creditorsBankName,
     };
 }

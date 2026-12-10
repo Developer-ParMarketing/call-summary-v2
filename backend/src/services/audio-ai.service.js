@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { spawn } from 'child_process';
 import { chatCompletion } from './openai.js';
-import { ROLES, SUMMARY_FORMAT } from './summary.service.js';
+import { promptParts } from './summary.service.js';
 import { ffmpegInput } from './transcribe.service.js';
 
 // The AI listens to the recording itself and returns, in ONE request:
@@ -9,22 +9,24 @@ import { ffmpegInput } from './transcribe.service.js';
 //   - the short key-point summary
 // Much more accurate than Bhashini for calls that mix Hindi and English.
 
-const PROMPT = `This is a recorded phone call of a debt-settlement company in India. People mix Hindi and English.
+// Instructions for one call - creditor call or client call (CC_SD / CC_SML), see summary.service.js
+function buildPrompt(department) {
+    const { roles, format, labels } = promptParts(department);
+    return `This is a recorded phone call of a debt-settlement company in India. People mix Hindi and English.
 
-${ROLES}
+${roles}
 
 Reply in EXACTLY this format (plain text, no JSON, no code fences):
 
 === SUMMARY ===
-${SUMMARY_FORMAT}
+${format}
 
 === TRANSCRIPT ===
 The whole call in Hinglish: Hindi words in Roman letters (as typed on WhatsApp), English words in
-normal English spelling, numbers and amounts as digits. Start each turn on a new line with
-"Executive:" (our side) and "Creditor:" for the bank / app / recovery side - or "Client:" if the
-other person is our client. Use "Other:" only if it is really unclear.
+normal English spelling, numbers and amounts as digits. ${labels}
 
 If there is no real conversation (silence, ringing, voicemail), write only: NO CONVERSATION`;
+}
 
 // Small mono MP3 for upload (lower bitrate for long calls keeps the request small).
 // ffmpegInput() makes ffmpeg read the WHOLE PBX recording, even when its header says it is shorter.
@@ -58,14 +60,16 @@ function parseAnswer(content) {
 export { parseAnswer as _parseAnswerForTests };
 
 // Second try when the AI wrote a summary but left the transcript out (happens now and then)
-const TRANSCRIPT_ONLY = `This is a recorded phone call of a debt-settlement company in India. People mix Hindi and English.
+function buildTranscriptOnly(department) {
+    const { roles, labels } = promptParts(department);
+    return `This is a recorded phone call of a debt-settlement company in India. People mix Hindi and English.
 
-${ROLES}
+${roles}
 
 Write ONLY the transcript of the whole call (plain text, no summary, no headings, no code fences):
 Hinglish - Hindi words in Roman letters (as typed on WhatsApp), English words in normal English
-spelling, numbers and amounts as digits. Start each turn on a new line with "Executive:" (our side)
-and "Creditor:" for the bank / app / recovery side - or "Client:" if the other person is our client.`;
+spelling, numbers and amounts as digits. ${labels}`;
+}
 
 function askAboutAudio(audio, text) {
     return chatCompletion({
@@ -89,7 +93,7 @@ export async function transcribeAndSummarise(filePath, seconds, context = {}) {
         const known = Object.entries(context).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
         const knownText = known ? `Known from the dialer:\n${known}\n\n` : '';
 
-        const res = await askAboutAudio(audio, `${knownText}${PROMPT}`);
+        const res = await askAboutAudio(audio, `${knownText}${buildPrompt(context.Department)}`);
         const choice = res.data.choices?.[0];
         const out = parseAnswer(choice?.message?.content);
         if (choice?.finish_reason === 'length') {
@@ -103,7 +107,7 @@ export async function transcribeAndSummarise(filePath, seconds, context = {}) {
         // Summary came back but no transcript -> ask once more, for the transcript only
         if (out.summary && !out.transcript) {
             console.log('[ai] summary without transcript - asking again for the transcript only');
-            const again = await askAboutAudio(audio, `${knownText}${TRANSCRIPT_ONLY}`);
+            const again = await askAboutAudio(audio, `${knownText}${buildTranscriptOnly(context.Department)}`);
             const text = String(again.data.choices?.[0]?.message?.content || '')
                 .trim().replace(/^```[a-z]*\s*/i, '').replace(/\s*```$/, '')
                 .replace(/^===\s*TRANSCRIPT\s*===\s*/i, '');

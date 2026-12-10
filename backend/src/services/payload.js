@@ -147,6 +147,8 @@ export function toCallFields(d) {
         clientNumberZoho: pick(d, 'client_number_zoho', 'clientNumberZoho', 'Client_Number_Zoho'),
         creditorsBankName: pick(d, 'creditors_bank_name', 'creditorsBankName', 'Creditors_Bank_Name'),
         creditorLandlineNumber: pick(d, 'creditor_landline_number', 'creditorLandlineNumber', 'Creditor_Landline_Number'),
+        department: pick(d, 'department', 'Department', 'dept', 'Dept'),
+        department: pick(d, 'department', 'Department', 'dept', 'Dept'),
         callStartTime: parseDialerTime(d.call_start_time),
         callEndTime: parseDialerTime(d.call_end_time),
     };

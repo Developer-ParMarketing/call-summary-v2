@@ -133,6 +133,7 @@ export default function CallPanel({ callId, apiKey, onClose, onAuthError, onRetr
                                 <Fact label="Phone">{call.phone}</Fact>
                                 <Fact label="Agent">{call.agentName}</Fact>
                                 <Fact label="Campaign">{call.campaign}</Fact>
+                                <Fact label="Department">{call.department}</Fact>
                                 <Fact label="Brand">{call.brand}</Fact>
                                 <Fact label="Portal ID">{call.portalId || call.sdPortalId || call.smlPortalId}</Fact>
                                 <Fact label="Remark">{call.remark}</Fact>
