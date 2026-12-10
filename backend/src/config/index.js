@@ -45,6 +45,8 @@ export const config = {
     dispositions: list(process.env.PROCESS_DISPOSITIONS, 'Explain DMP,Explained DMP'),
     // ...and every call from these campaigns, whatever the disposition (empty = none)
     campaigns: list(process.env.PROCESS_CAMPAIGNS, ' '),
+    // ...and every call from these departments, whatever the disposition (e.g. CC_SD,CC_SML)
+    departments: list(process.env.PROCESS_DEPARTMENTS, ' '),
     // Departments whose calls are executive <-> our client (no creditor): client-call summary format
     clientCallDepartments: list(process.env.CLIENT_CALL_DEPARTMENTS, 'CC_SD,CC_SML'),
     // Night window for automatic processing (India time). Empty = manual only.
