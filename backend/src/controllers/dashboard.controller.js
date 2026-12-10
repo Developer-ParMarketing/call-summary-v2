@@ -10,10 +10,16 @@ const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
 //   dmpOnly=true      only the calls we process (PROCESS_DISPOSITIONS or PROCESS_CAMPAIGNS)
 //   from / to         India days, e.g. 2026-10-13
 //   disposition, search, status + zoho (table only)
-function buildFilter(q, { withStatus = true } = {}) {
+//   brand             one brand (as the dialer sends it; case / spaces ignored), "__none__" = no brand
+function buildFilter(q, { withStatus = true, withBrand = true } = {}) {
     const and = [];
 
     if (q.dmpOnly === 'true') and.push(selectedCallQuery());
+    if (withBrand && q.brand === '__none__') and.push({ brand: { $in: [null, ''] } });
+    else if (withBrand && q.brand) {
+        const words = String(q.brand).trim().split(/\s+/).map(escapeRegex).join('\\s*');
+        and.push({ brand: new RegExp(`^\\s*${words}\\s*$`, 'i') });
+    }
     if (q.disposition) {
         // case / extra spaces don't matter ("creditor call" = "Creditor Call")
         const words = String(q.disposition).trim().split(/\s+/).map(escapeRegex).join('\\s+');
@@ -77,21 +83,37 @@ export async function listCalls(req, res) {
 
 // GET /api/dashboard/stats  -> counts per status for the colour bar (same filters, minus status)
 //                           + zohoCounts: remarks sent to Zoho, per result
+// GET /api/dashboard/stats  -> counts per status for the colour bar (same filters, minus status)
+//                           + zohoCounts: remarks sent to Zoho, per result
+//                           + brands: calls per brand (same filters, minus brand) for the brand tabs
 export async function stats(req, res) {
     const match = buildFilter(req.query, { withStatus: false });
-    const [rows, zohoRows] = await Promise.all([
+    const matchAllBrands = buildFilter(req.query, { withStatus: false, withBrand: false });
+    const [rows, zohoRows, brandRows] = await Promise.all([
         Call.aggregate([{ $match: match }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
         Call.aggregate([
             { $match: { $and: [match, { zohoStatus: { $in: ZOHO_STATUSES } }] } },
             { $group: { _id: '$zohoStatus', count: { $sum: 1 } } },
         ]),
+        // "SingleDebt", "SIngleDebt " and "singledebt" count as one brand
+        Call.aggregate([
+            { $match: matchAllBrands },
+            {
+                $group: {
+                    _id: { $toLower: { $trim: { input: { $ifNull: ['$brand', ''] } } } },
+                    name: { $first: { $trim: { input: { $ifNull: ['$brand', ''] } } } },
+                    count: { $sum: 1 },
+                }
+            },
+            { $sort: { count: -1 } },
+        ]),
     ]);
     res.json({
         counts: Object.fromEntries(rows.map((r) => [r._id, r.count])),
         zohoCounts: Object.fromEntries(zohoRows.map((r) => [r._id, r.count])),
+        brands: brandRows.map((r) => ({ value: r._id ? r.name : '__none__', name: r._id ? r.name : 'No brand', count: r.count })),
     });
 }
-
 // GET /api/dashboard/calls/:callId  -> everything about one call
 export async function getCall(req, res) {
     const call = await Call.findOne({ callId: req.params.callId }, { _id: 0, __v: 0 }).lean();

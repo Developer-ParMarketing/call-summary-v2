@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import StatusBar from '@/components/StatusBar';
 import ZohoBar from '@/components/ZohoBar';
+import BrandTabs from '@/components/BrandTabs';
 import Filters from '@/components/Filters';
 import CallsTable from '@/components/CallsTable';
 import CallPanel from '@/components/CallPanel';
@@ -11,7 +12,7 @@ import { apiFetch, AuthError, loadKey, saveKey } from '@/lib/api';
 import { formatCount } from '@/lib/format';
 
 const PAGE_SIZE = 50;
-const EMPTY_FILTERS = { status: '', zoho: '', disposition: '', search: '', from: '', to: '' };
+const EMPTY_FILTERS = { status: '', zoho: '', brand: '', disposition: '', search: '', from: '', to: '' };
 
 export default function DashboardPage() {
     const [apiKey, setApiKey] = useState('');
@@ -25,6 +26,7 @@ export default function DashboardPage() {
     const [engine, setEngine] = useState(null); // /api/process/status
     const [counts, setCounts] = useState({});   // /api/dashboard/stats
     const [zohoCounts, setZohoCounts] = useState({});
+    const [brands, setBrands] = useState([]);
     const [list, setList] = useState({ items: [], total: 0, pages: 1 });
     const [dispositions, setDispositions] = useState([]);
     const [selectedDispositions, setSelectedDispositions] = useState([]);
@@ -60,7 +62,7 @@ export default function DashboardPage() {
 
         const shared = new URLSearchParams();
         if (dmpOnly) shared.set('dmpOnly', 'true');
-        for (const k of ['disposition', 'search', 'from', 'to']) if (filters[k]) shared.set(k, filters[k]);
+        for (const k of ['brand', 'disposition', 'search', 'from', 'to']) if (filters[k]) shared.set(k, filters[k]);
         const listParams = new URLSearchParams(shared);
         listParams.set('page', page);
         listParams.set('limit', PAGE_SIZE);
@@ -77,6 +79,7 @@ export default function DashboardPage() {
             setEngine(status);
             setCounts(stats.counts);
             setZohoCounts(stats.zohoCounts || {});
+            setBrands(stats.brands || []);
             setList(calls);
         } catch (e) {
             if (myNo === requestNo.current) handleError(e);
@@ -185,7 +188,7 @@ export default function DashboardPage() {
                         : <button className="btn primary" onClick={() => control('run')} disabled={busy || !apiKey}>Process waiting calls now</button>}
                     <button className="btn" onClick={() => setKeyPrompt({ open: true, message: '' })} title="Change API key">Key</button>
                 </header>
-
+                <BrandTabs brands={brands} active={filters.brand} onSelect={(b) => setFilter('brand', b)} />
                 <StatusBar
                     counts={counts}
                     active={filters.status}
