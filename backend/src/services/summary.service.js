@@ -44,8 +44,13 @@ bank / app / recovery side - or "Client:" if the other person is our client. Use
 
 // ===== Client calls (customer care: CC_SD, CC_SML) =====
 export const CLIENT_ROLES = `Our company is a debt-settlement firm in India. This is a CUSTOMER-CARE call between
-OUR EXECUTIVE and OUR CLIENT (a borrower who has signed up with us). There is NO creditor on this call.
-Use the executive's and the client's names from "Known from the dialer" (first names are enough).
+OUR EXECUTIVE and OUR CLIENT (a borrower who has signed up with us). There is NO creditor on this call -
+never label anyone "Creditor", even when creditors, banks or recovery calls are talked about.
+How to tell them apart: our EXECUTIVE works for our company and talks about offer / settlement letters,
+updating our legal team, creditors, the client's file and payment plan. Our CLIENT is the borrower who
+talks about his/her own loans, payments, funds and the recovery calls he/she is getting.
+Use the executive's and the client's names from "Known from the dialer" (first names are enough), and
+use the names' gender (e.g. Ashifunisha = woman, Mr. Prasad = man) to tell the voices apart.
 Never call our executive an "agent" and never call the client a "customer".`;
 
 export const CLIENT_SUMMARY_FORMAT = `Write a SHORT, factual summary in English: key points only.
