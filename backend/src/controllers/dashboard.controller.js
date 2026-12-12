@@ -20,6 +20,11 @@ function buildFilter(q, { withStatus = true, withBrand = true } = {}) {
         const words = String(q.brand).trim().split(/\s+/).map(escapeRegex).join('\\s*');
         and.push({ brand: new RegExp(`^\\s*${words}\\s*$`, 'i') });
     }
+
+    // department: "__cc__" = every CC department (CC_SD, CC_SML, ...), "__none__" = no department, else one department
+    if (q.department === '__cc__') and.push({ department: /^\s*cc_/i });
+    else if (q.department === '__none__') and.push({ department: { $in: [null, ''] } });
+    else if (q.department) and.push({ department: new RegExp(`^\\s*${escapeRegex(String(q.department).trim())}\\s*$`, 'i') });
     if (q.disposition) {
         // case / extra spaces don't matter ("creditor call" = "Creditor Call")
         const words = String(q.disposition).trim().split(/\s+/).map(escapeRegex).join('\\s+');
@@ -125,6 +130,13 @@ export async function getCall(req, res) {
 //   selected:    the PROCESS_DISPOSITIONS list (summarised)
 //   dispositions: every disposition the dialer has actually sent
 export async function filters(req, res) {
-    const dispositions = (await Call.distinct('firstDisposition')).filter(Boolean).sort();
-    res.json({ dispositions, selected: selectedDispositions });
+    const [dispositions, departments] = await Promise.all([
+        Call.distinct('firstDisposition'),
+        Call.distinct('department'),
+    ]);
+    res.json({
+        dispositions: dispositions.filter(Boolean).sort(),
+        departments: [...new Set(departments.filter(Boolean).map((d) => d.trim().toUpperCase()))].sort(),
+        selected: selectedDispositions,
+    });
 }

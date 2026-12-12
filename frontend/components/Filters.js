@@ -1,7 +1,7 @@
 // "Summary calls only" switch (selected dispositions + campaigns), search box, disposition dropdown and date range
 
 export default function Filters({
-    dmpOnly, onDmpOnly, dmpLabel, search, onSearch, disposition, dispositions, selected = [], zoho, from, to, onChange, onClear,
+    dmpOnly, onDmpOnly, dmpLabel, search, onSearch, department = '', departments = [], disposition, dispositions, selected = [], zoho, from, to, onChange, onClear,
 }) {
     // Split the dropdown: dispositions we summarise (from .env) / everything else the dialer sent
     const norm = (t) => String(t || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -21,6 +21,12 @@ export default function Filters({
                 placeholder="Search call ID, customer, phone, agent, campaign or portal ID"
                 aria-label="Search calls"
             />
+            <select value={department} onChange={(e) => onChange('department', e.target.value)} aria-label="Department">
+                <option value="">All departments</option>
+                {departments.some((d) => /^CC_/.test(d)) && <option value="__cc__">All CC (CC_SD + CC_SML)</option>}
+                {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+                <option value="__none__">No department</option>
+            </select>
             <select value={disposition} onChange={(e) => onChange('disposition', e.target.value)} aria-label="Disposition">
                 <option value="">All dispositions</option>
                 {selected.length > 0 && (

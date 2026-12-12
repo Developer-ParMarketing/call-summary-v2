@@ -12,7 +12,7 @@ import { apiFetch, AuthError, loadKey, saveKey } from '@/lib/api';
 import { formatCount } from '@/lib/format';
 
 const PAGE_SIZE = 50;
-const EMPTY_FILTERS = { status: '', zoho: '', brand: '', disposition: '', search: '', from: '', to: '' };
+const EMPTY_FILTERS = { status: '', zoho: '', brand: '', department: '', disposition: '', search: '', from: '', to: '' };
 
 export default function DashboardPage() {
     const [apiKey, setApiKey] = useState('');
@@ -28,7 +28,7 @@ export default function DashboardPage() {
     const [zohoCounts, setZohoCounts] = useState({});
     const [brands, setBrands] = useState([]);
     const [list, setList] = useState({ items: [], total: 0, pages: 1 });
-    const [dispositions, setDispositions] = useState([]);
+    const [departments, setDepartments] = useState([]);
     const [selectedDispositions, setSelectedDispositions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [openId, setOpenId] = useState(null);
@@ -62,7 +62,7 @@ export default function DashboardPage() {
 
         const shared = new URLSearchParams();
         if (dmpOnly) shared.set('dmpOnly', 'true');
-        for (const k of ['brand', 'disposition', 'search', 'from', 'to']) if (filters[k]) shared.set(k, filters[k]);
+        for (const k of ['brand', 'department', 'disposition', 'search', 'from', 'to']) if (filters[k]) shared.set(k, filters[k]);
         const listParams = new URLSearchParams(shared);
         listParams.set('page', page);
         listParams.set('limit', PAGE_SIZE);
@@ -93,7 +93,7 @@ export default function DashboardPage() {
     useEffect(() => {
         if (!apiKey) return;
         apiFetch('/api/dashboard/filters', apiKey).then((f) => {
-            setDispositions(f.dispositions || []);
+            setDepartments(f.departments || []);
             setSelectedDispositions(f.selected || []);
         }).catch(() => { });
     }, [apiKey]);
@@ -204,6 +204,8 @@ export default function DashboardPage() {
                     dmpLabel={`Dispositions: ${(engine?.dispositions || []).join(', ')}${engine?.campaigns?.length ? ` | Campaigns: ${engine.campaigns.join(', ')}` : ''}`}
                     search={searchInput}
                     onSearch={setSearchInput}
+                    department={filters.department}
+                    departments={departments}
                     disposition={filters.disposition}
                     dispositions={dispositions}
                     selected={selectedDispositions}
