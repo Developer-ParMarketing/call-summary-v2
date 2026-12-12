@@ -7,6 +7,7 @@ import axios from 'axios';
 import { getZohoToken, getSmlToken } from '../config/tokenService.js';
 import { config } from '../config/index.js';
 import { Call } from '../models/Call.js';
+import { creatorBrandFor, sendTimelineLater } from './creator.service.js';
 
 const ZOHO_BASE = 'https://www.zohoapis.in/crm/v2';
 
@@ -99,7 +100,7 @@ export async function syncRemark(callId) {
     if (!config.zoho.enabled) return;
     const call = await Call.findOne({ callId });
     if (!call?.remark || !call.portalId || !call.zohoBrand) return;
-
+    if (creatorBrandFor(call.department)) return; // CC_SD / CC_SML: Zoho Creator only, no CRM update
     // Remark -> Agent_Comments, and for the selected brands also Status = Completed (same update)
     const fields = { [ZOHO_CONFIG[call.zohoBrand].commentField]: call.remark };
     const { statusField, statusValue, statusBrands } = config.zoho;
@@ -125,7 +126,7 @@ export async function syncSummary(callId) {
     if (!config.zoho.summaryEnabled) return;
     const call = await Call.findOne({ callId });
     if (!call?.summary || !call.portalId || !call.zohoBrand) return;
-
+    if (creatorBrandFor(call.department)) return; // CC_SD / CC_SML: Zoho Creator only, no CRM update
     // Disclaimer line at the end of every summary in Zoho (ZOHO_SUMMARY_FOOTER; empty = none)
     const footer = config.zoho.summaryFooter;
     const text = footer ? `${call.summary.trim().slice(0, 31000)}\n\n${footer}` : call.summary.slice(0, 32000);
@@ -142,6 +143,8 @@ export async function syncSummary(callId) {
 
 // Called by the worker right after a call gets its summary. Never fails the call.
 export async function sendSummaryToZoho(call) {
+    // CC_SD / CC_SML -> Zoho Creator Time_Line_New instead of the CRM portal
+    if (creatorBrandFor(call.department)) return sendTimelineLater(call);
     if (!config.zoho.summaryEnabled || !call.portalId || !call.zohoBrand || !call.summary) return;
     try {
         await Call.updateOne({ callId: call.callId }, { $set: { zohoSummaryStatus: 'pending', zohoSummaryAttempts: 0 } });

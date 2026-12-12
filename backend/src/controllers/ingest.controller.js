@@ -1,6 +1,7 @@
 import { Call } from '../models/Call.js';
 import { cleanPayload, getCallId, readPayload, toCallFields } from '../services/payload.js';
 import { getZohoTarget, syncRemarkLater } from '../services/zoho.service.js';
+import { creatorBrandFor } from '../services/creator.service.js';
 
 // Dialer fields minus the recording link and undefined values (for updating an existing call)
 function withoutRecording({ recordUrl, ...rest }) {
@@ -8,9 +9,11 @@ function withoutRecording({ recordUrl, ...rest }) {
 }
 
 // Zoho fields: which portal record (needed for remark AND summary); remark marked 'pending' when there is one
-function zohoFields(d, remark) {
+function zohoFields(d, remark, department) {
     const t = getZohoTarget(d);
     if (!t) return {};
+    // CC_SD / CC_SML go to Zoho Creator (after the summary), not the CRM portal: keep the portal ID for display only
+    if (creatorBrandFor(department)) return { portalId: t.portalId };
     return {
         portalId: t.portalId,
         zohoBrand: t.brand,
@@ -23,7 +26,7 @@ async function saveCall(req, res, { payload, rawBody, repaired }) {
     const d = cleanPayload(payload);
     const { callId, callIdSource } = getCallId(d);
     const fields = toCallFields(d);
-    const zoho = zohoFields(d, fields.remark);
+    const zoho = zohoFields(d, fields.remark, fields.department);
 
     console.log(
         `[ingest] ${req.method} from ${req.ip} | type=${req.get('content-type') || 'none'} | ` +

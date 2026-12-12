@@ -63,6 +63,16 @@ export const config = {
     // Real-time waits this long after a call arrives, so the PBX has finished saving the recording
     realtimeDelayMinutes: Number(process.env.PROCESS_DELAY_MINUTES ?? 2),
 
+    // CC_SD / CC_SML calls -> new record in Zoho Creator form Time_Line_New (instead of the CRM portal update)
+    creator: {
+        enabled: process.env.CREATOR_TIMELINE_ENABLED === 'true',
+        sdDepartments: list(process.env.CREATOR_SD_DEPARTMENTS, 'CC_SD').map((d) => d.toUpperCase()),   // SD token
+        smlDepartments: list(process.env.CREATOR_SML_DEPARTMENTS, 'CC_SML').map((d) => d.toUpperCase()), // SML token
+        sdUrl: process.env.CREATOR_SD_URL || 'https://www.zohoapis.in/creator/v2.1/data/singledebt100/debt-management/form/Time_Line_New',
+        smlUrl: process.env.CREATOR_SML_URL || 'https://www.zohoapis.in/creator/v2.1/data/singledebt100/debt-management/form/Time_Line_New',
+        queryType: process.env.CREATOR_QUERY_TYPE || 'General Queries',
+    },
+
     // Dialer Remark -> Zoho portal Agent_Comments (SD / SML), same as lead-upload
     zoho: {
         enabled: process.env.ZOHO_REMARK_ENABLED === 'true',

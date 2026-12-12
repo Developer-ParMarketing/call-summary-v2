@@ -63,6 +63,12 @@ const callSchema = new mongoose.Schema(
         zohoSummaryError: String,
         zohoSummaryAttempts: Number,
         zohoSummarySyncedAt: Date,
+        // CC_SD / CC_SML: AI summary -> new record in Zoho Creator Time_Line_New
+        creatorStatus: String,      // 'pending' | 'updated' | 'failed'
+        creatorRecordId: String,
+        creatorError: String,
+        creatorAttempts: Number,
+        creatorSyncedAt: Date,
     },
     { timestamps: true }
 );
@@ -74,5 +80,6 @@ callSchema.index({ firstDisposition: 1, createdAt: -1 });  // dashboard: disposi
 callSchema.index({ firstDisposition: 1, status: 1 });      // stats: counts per status
 callSchema.index({ zohoStatus: 1, updatedAt: 1 });          // Zoho remark auto-retry
 callSchema.index({ zohoSummaryStatus: 1, updatedAt: 1 });   // Zoho summary auto-retry
+callSchema.index({ creatorStatus: 1, updatedAt: 1 });       // Zoho Creator timeline auto-retry
 
 export const Call = mongoose.model('Call', callSchema);
