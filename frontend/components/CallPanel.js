@@ -140,6 +140,23 @@ export default function CallPanel({ callId, apiKey, onClose, onAuthError, onRetr
                                 <Fact label="Client (Zoho)">{[call.clientNameZoho, call.clientNumberZoho].filter(Boolean).join(' · ')}</Fact>
                                 <Fact label="Creditor bank">{call.creditorsBankName}</Fact>
                                 <Fact label="Creditor landline">{call.creditorLandlineNumber}</Fact>
+                                <Fact label="Sent to">
+                                    {call.creatorStatus ? (
+                                        <>
+                                            Zoho Creator · Time_Line_New &nbsp;
+                                            <span style={{ color: ZOHO[call.creatorStatus]?.color }}>{ZOHO[call.creatorStatus]?.label || call.creatorStatus}</span>
+                                            {call.creatorRecordId && <div className="sub">Record ID {call.creatorRecordId}</div>}
+                                            {call.creatorStatus === 'failed' && call.creatorError && <div className="sub">{call.creatorError}</div>}
+                                            {call.creatorSyncedAt && <div className="sub">Last try {formatFull(call.creatorSyncedAt)} · {call.creatorAttempts || 0} {call.creatorAttempts === 1 ? 'try' : 'tries'}</div>}
+                                        </>
+                                    ) : call.zohoBrand ? (
+                                        `Zoho CRM · ${call.zohoBrand === 'sml' ? 'SML_Portal' : 'SD_Portal'} (${call.portalId})`
+                                    ) : /^\s*cc_s(d|ml)\s*$/i.test(call.department || '') ? (
+                                        <span className="muted">Zoho Creator · Time_Line_New, after the summary is ready</span>
+                                    ) : (
+                                        <span className="muted">Not sent to Zoho (no SD / SML portal ID)</span>
+                                    )}
+                                </Fact>
                                 <Fact label="Remark">{call.remark}</Fact>
                                 <Fact label="Zoho remark">
                                     {call.zohoStatus && (

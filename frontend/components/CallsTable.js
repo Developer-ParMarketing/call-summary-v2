@@ -41,7 +41,11 @@ export default function CallsTable({ items, loading, onOpen }) {
                                 })()}
                             </td>
                             <td><StatusBadge status={c.status} /></td>
-                            <td><ZohoBadge status={c.zohoStatus} error={c.zohoError} /></td>
+                            <td>
+                                {c.creatorStatus
+                                    ? <><ZohoBadge status={c.creatorStatus} error={c.creatorError} /><div className="sub">Creator</div></>
+                                    : <><ZohoBadge status={c.zohoStatus} error={c.zohoError} />{c.zohoStatus && <div className="sub">CRM {String(c.zohoBrand || '').toUpperCase()}</div>}</>}
+                            </td>
                             <td className="note">{callNote(c)}</td>
                             <td className="id">{c.callId}</td>
                         </tr>
