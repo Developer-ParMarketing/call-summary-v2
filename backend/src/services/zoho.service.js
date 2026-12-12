@@ -126,7 +126,10 @@ export async function syncSummary(callId) {
     const call = await Call.findOne({ callId });
     if (!call?.summary || !call.portalId || !call.zohoBrand) return;
 
-    const result = await tryUpdate(call.zohoBrand, call.portalId, { [config.zoho.summaryField]: call.summary.slice(0, 32000) });
+    // Disclaimer line at the end of every summary in Zoho (ZOHO_SUMMARY_FOOTER; empty = none)
+    const footer = config.zoho.summaryFooter;
+    const text = footer ? `${call.summary.trim().slice(0, 31000)}\n\n${footer}` : call.summary.slice(0, 32000);
+    const result = await tryUpdate(call.zohoBrand, call.portalId, { [config.zoho.summaryField]: text });
 
     call.zohoSummaryStatus = result.status;
     call.zohoRecordId = result.zohoRecordId || call.zohoRecordId;

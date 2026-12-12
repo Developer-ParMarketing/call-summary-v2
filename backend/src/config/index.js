@@ -71,6 +71,8 @@ export const config = {
         // AI summary -> this Zoho field on the same portal record (after the call is summarised)
         summaryEnabled: process.env.ZOHO_SUMMARY_ENABLED === 'true',
         summaryField: process.env.ZOHO_SUMMARY_FIELD || 'AI_Summery',
+        // Added as the last line of every AI summary sent to Zoho (set ZOHO_SUMMARY_FOOTER= to remove it)
+        summaryFooter: (process.env.ZOHO_SUMMARY_FOOTER ?? 'This summary has been generated using AI and is intended for informational purposes only. Please verify for accuracy.').trim(),
         // With the remark, also set Status = Completed on the portal record (only for these brands)
         statusField: process.env.ZOHO_STATUS_FIELD ?? 'Status',
         statusValue: process.env.ZOHO_STATUS_VALUE || 'Completed',
