@@ -28,6 +28,7 @@ export default function DashboardPage() {
     const [zohoCounts, setZohoCounts] = useState({});
     const [brands, setBrands] = useState([]);
     const [list, setList] = useState({ items: [], total: 0, pages: 1 });
+    const [dispositions, setDispositions] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [selectedDispositions, setSelectedDispositions] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -93,6 +94,7 @@ export default function DashboardPage() {
     useEffect(() => {
         if (!apiKey) return;
         apiFetch('/api/dashboard/filters', apiKey).then((f) => {
+            setDispositions(f.dispositions || []);
             setDepartments(f.departments || []);
             setSelectedDispositions(f.selected || []);
         }).catch(() => { });
